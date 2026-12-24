@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>A mathematical Christmas</title>
+<meta name="claude:search" content="An interactive 3D Christmas tree at night whose rows, star, ribbon, ornaments, candles, presents, snow and aurora are each drawn from a mathematical equation. Press play and 144 lights ring row by row, fold into a square, then close a 24, 143, 145 right triangle. You can add a song and the tree lights move with it. A musical Christmas card.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* night scene, one palette in every theme. gold = light, blue = ground, green = tree, cranberry = ribbon */
+:root{color-scheme:dark;--sky:#0a2630;--ink:#f7f3e6;--gold:#ffd36b;--blue:#7cc4ff;--red:#c81f3f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:500 17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow:hidden}
+[hidden]{display:none!important}
+button,label.btn{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage canvas{display:block;width:100%;height:100%}
+header{position:fixed;left:0;top:0;padding:20px 24px;pointer-events:none;max-width:min(92vw,460px)}
+h1{font:400 clamp(32px,5vw,50px)/1.05 "Berkshire Swash",Georgia,serif;margin:0;text-wrap:balance;text-shadow:0 2px 18px #04141acc}
+header p{margin:8px 0 0;text-shadow:0 1px 8px #04141a}
+#big{position:fixed;z-index:2;left:0;right:0;bottom:86px;text-align:center;pointer-events:none;padding:0 16px;text-shadow:0 2px 22px #03161d,0 0 4px #03161d;opacity:0;transition:opacity .35s}
+#big.on{opacity:1}
+#big b{display:block;font:400 clamp(40px,8vw,84px)/1.02 "Berkshire Swash",Georgia,serif;color:var(--gold);font-variant-numeric:tabular-nums}
+#big span{font-size:clamp(17px,2.4vw,22px)}
+.side{position:fixed;font:400 30px/1 "Berkshire Swash",Georgia,serif;color:var(--ink);pointer-events:none;opacity:0;transition:opacity .4s;transform:translate(-50%,-50%);text-shadow:0 0 10px #03161d,0 0 3px #03161d}
+.side.on{opacity:1}
+footer{position:fixed;left:0;right:0;bottom:0;padding:60px 16px max(16px,env(safe-area-inset-bottom,0px));background:linear-gradient(#04182000,#041820f2 38%)}
+#say{max-width:760px;margin:0 auto 12px;text-align:center;min-height:50px}
+footer.act #say,footer.act nav{visibility:hidden}
+#say strong{color:var(--gold);font-weight:700}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:max-content;margin:0 auto 8px}
+nav button{flex:none;min-height:44px;padding:0 13px;background:none;border:0;border-bottom:2px solid transparent}
+nav button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:23px;border:1.5px solid #f7f3e680;background:#06202ab0}
+#play{background:var(--red);border-color:var(--red);font-weight:700}
+#song{position:absolute;width:1px;height:1px;opacity:0}
+#song:focus-visible+label{outline:3px solid var(--gold);outline-offset:2px}
+dialog{width:min(720px,94vw);max-height:88vh;border:0;border-radius:10px;padding:26px;background:#f8f5ea;color:#17302f;overflow:auto}
+dialog::backdrop{background:#03121ad0}
+dialog h2{font:400 34px/1.05 "Berkshire Swash",Georgia,serif;margin:0 0 10px;color:#8f1430}
+dialog h3{font-size:19px;margin:20px 0 2px}
+dialog p{margin:4px 0;font-weight:400}
+dialog .eq{font-weight:700;color:#0d5138;overflow-wrap:anywhere}
+dialog a{color:#0b5c8a}
+dialog .btn{background:#17302f;color:#fff;border:0;margin-top:18px}
+dialog :focus-visible{outline-color:#8f1430}
+@media(max-width:560px){header{padding:14px 16px}body{font-size:16px}#big{bottom:130px}.acts{gap:7px}.btn{padding:0 10px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="stage" role="img" aria-label="A 3D Christmas tree at night with 143 gold lights in odd-numbered rows, a star on top, a red knotted ribbon, a ring of two-colour candles, four presents, six-fold snowflakes and an aurora"></div>
+<header><h1>We wish you a mathematical Christmas</h1><p>Jeromie Beasley, 2026</p></header>
+<div id="big" aria-live="polite"><b></b><span></span></div>
+<div class="side" id="s24">24</div><div class="side" id="s143">143</div><div class="side" id="s145">145</div>
+<footer>
+<div id="say">Every object here is drawn from one of my equations. Tap one, or play the miracle.</div>
+<nav id="tabs" aria-label="Objects in the scene"></nav>
+<div class="acts"><button class="btn" id="play">Play the miracle</button><input type="file" id="song" accept="audio/*,video/mp4"><label class="btn" for="song" id="songl">Add a song</label><button class="btn" id="stop" hidden>Pause song</button><button class="btn" id="how">The math</button></div>
+</footer>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">The math on the tree</h2><div id="list"></div><button class="btn" id="close">Back to the tree</button></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const G='https://github.com/dicipler-pixel/';
+// ---------- the equations, one per object ----------
+const OBJ=[
+{id:'tree',name:'Tree',eq:'step at wall n = (2n − 1) / (n² + (n − 1)²)',say:'Row n holds 2n − 1 lights, the top number of my shell step. Twelve rows make 144, and the lights sit the same distance apart in every row.',more:'From VOTKP. Reflections add like velocities, a ⊕ b = (a + b)/(1 + ab), so the shell parts of the steps from wall 2 to wall n fold into (n² − 1)/(n² + 1). At n = 12 that is 143/145, and 24² + 143² = 145².',repo:'votkp-lean'},
+{id:'star',name:'Star',eq:'step at n = 1 is exactly 1, and 1 ⊕ b = 1',say:'Put n = 1 into the shell step and it equals 1, the edge of the disk. No later step you add can move it.',more:'The top row is one light. The VOTKP theorem starts at wall 2, so the star is the same formula carried up one more row.',repo:'votkp-lean'},
+{id:'ribbon',name:'Ribbon',eq:'figure-eight knot, 4₁',say:'The ribbon is one closed loop, a figure-eight knot tied around the tree. This knot is its own mirror image.',more:'The knot runs three times around the trunk and swings up and down four times. From Count Me as One.',repo:'count-me-as-one-lean'},
+{id:'balls',name:'Ornaments',eq:'spectrum of the Gram operator = { cos² ϑ, 1 }',say:'Each ornament is the shape sphere of the three-body problem. Its colours show which of the three sides is longest.',more:'Every point on the ball is a triangle. The three side directions sit 120° apart and add to zero.',repo:'three-body-lean'},
+{id:'candles',name:'Candles',eq:'4(1 − cos x) + 4(1 + cos x) = 8',say:'Each candle keeps two books. Gold rises as blue falls, and the height is always 8.',more:'Gold is connection energy and blue is its opposite, on every edge of a ring. From Non-normality Is Connection Energy.',repo:'nonnormality-connection-energy-lean'},
+{id:'gifts',name:'Presents',eq:'h₁(12) = 12/3 = 4',say:'My coboundary constant is k/3. Twelve days gives exactly four presents.',more:'Proved for every k from 3 up, with colourings by the group Sym(3).',repo:'coboundary-k3-lean'},
+{id:'snow',name:'Snow',eq:'I₂(6) = dihedral group of order 12',say:'Each flake is one half-arm copied by the twelve moves of a rank-two Coxeter group: six turns and six flips.',more:'Every flake is different, because the half-arm is drawn at random. The symmetry never changes.',repo:'coxeter-rank2-lean'},
+{id:'aurora',name:'Aurora',eq:'|Ω| ≤ 2 √det g',say:'The gold light is Berry curvature and the blue curtain is its ceiling, set by the quantum metric. Gold never rises past blue.',more:'Computed live from two moving tangent directions at a projector. From the intrinsic quantum geometric tensor paper.',repo:'iqgt-grassmannian-lean'}];
+const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+$('tabs').innerHTML=OBJ.map((o,i)=>`<button id="t-${o.id}" data-i="${i}" aria-pressed="false">${o.name}</button>`).join('');
+$('list').innerHTML=OBJ.map(o=>`<h3>${o.name}</h3><p class="eq">${o.eq}</p><p>${o.say} ${o.more} <a href="${G+o.repo}">Lean proofs</a></p>`).join('')
++`<h3>The bells</h3><p class="eq">step at wall n = tanh( ln( n / (n − 1) ) )</p><p>n/(n − 1) is also a musical interval: 2/1 is the octave, 3/2 the fifth, 4/3 the fourth. So each row rings its own note of the harmonic series, and folding the steps is the same as stacking the intervals.</p>
+<h3>What is old and what is mine</h3><p>That odd numbers add to squares, and that 2n, n² − 1 and n² + 1 close a right triangle, has been known since ancient Greece. The shell step and reading the peel of an atom this way come from my VOTKP paper. The triangle works for every number of rows. The short side is always twice the rows, so twelve rows, for the twelve days, is the choice that lands on 24.</p><p>AI-assisted. The ideas and research direction are the author’s.</p>`;
+
+// ---------- scene ----------
+const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,2));$('stage').appendChild(R.domElement);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(38,1,.1,300),V=(x,y,z)=>new THREE.Vector3(x,y,z);
+let seed=24;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const N=12,TOP=11.2,DY=.8,rowY=n=>TOP-(n-1)*DY,rowR=n=>n===1?0:.4*(n-.5),TAU=Math.PI*2;
+const lev=new Float32Array(13).fill(.7),uL={value:lev},uD={value:0},uT={value:0},uPx={value:1};
+// sky
+S.add(new THREE.Mesh(new THREE.SphereGeometry(140,32,24),new THREE.ShaderMaterial({side:1,depthWrite:false,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=clamp(p.y*1.5+.12,0.,1.);vec3 c=mix(vec3(.10,.27,.33),vec3(.015,.055,.10),pow(h,.6));gl_FragColor=vec4(c,1.);}'})));
+// glow sprite
+const cv=(s,f)=>{const c=document.createElement('canvas');c.width=c.height=s;f(c.getContext('2d'),s);return new THREE.CanvasTexture(c)};
+const glow=cv(128,(g,s)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'#fff');r.addColorStop(.12,'rgba(255,255,255,.85)');r.addColorStop(.3,'rgba(255,255,255,.22)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,s,s)});
+// needles: every light hangs on its own branch tip, with plain branches between
+{const P=[],K=[],W=[];const c=new THREE.Color();
+const branch=(n,y,r,a,dens)=>{const len=Math.hypot(r,.5),m=Math.floor(len*dens),dx=Math.cos(a),dz=Math.sin(a);
+ for(let i=0;i<m;i++){const u=Math.pow(rnd(),.7),q=r*u,yy=y+.62*(1-u)-.16*Math.sin(u*Math.PI)+.0;
+  const s=rnd()<.5?-1:1,w=.16+.2*rnd(),up=(rnd()-.35)*.24,f=.10+.12*rnd();
+  const bx=dx*q,bz=dz*q,ex=bx+dx*f-dz*s*w,ez=bz+dz*f+dx*s*w,ey=yy+up;const t=.014;
+  P.push(bx-dx*t,yy-t,bz-dz*t,bx+dx*t,yy+t,bz+dz*t,ex,ey,ez);
+  const snow=u>.45&&up>.02&&rnd()<.17;if(snow)c.setRGB(.66,.8,.84);else c.setHSL(.40+.05*rnd(),.55,.13+.16*rnd()*(.4+u));
+  for(let k=0;k<3;k++){K.push(c.r,c.g,c.b);W.push(n+(k===2?.0:0))}}};
+for(let n=1;n<=N;n++){const k=2*n-1,r=n===1?.42:rowR(n);
+ for(let j=0;j<k*3;j++)branch(n,rowY(n)-(j%3?.02+.2*rnd():0),r*(j%3?.82+.2*rnd():1),TAU*j/(k*3)+(j%3?(rnd()-.5)*.1:0)+n*.7,72);
+ if(n<N)for(let j=0;j<k*2;j++)branch(n,rowY(n)-.42,r*1.02,TAU*(j+.5)/(k*2)+n*.7,52);}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(K,3));g.setAttribute('row',new THREE.Float32BufferAttribute(W,1));
+S.add(new THREE.Mesh(g,new THREE.ShaderMaterial({side:2,uniforms:{uL,uT,uD},vertexShader:`attribute vec3 color;attribute float row;uniform float uD;uniform float uL[13];uniform float uT;varying vec3 c;void main(){vec3 p=position;float r=length(p.xz);p.y+=.018*r*sin(uT*1.1+p.x*1.3+p.z);float l=uL[int(row+.5)];float out1=smoothstep(.2,1.,r/(.4*row));vec3 warm=vec3(1.,.72,.34);c=color*(.62+.55*l*out1)+color*warm*l*out1*1.0+warm*.035*l*out1;c*=1.-.72*uD;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:'varying vec3 c;void main(){gl_FragColor=vec4(c,1.);}'})));
+const tr=new THREE.Mesh(new THREE.CylinderGeometry(.1,.42,TOP,12),new THREE.MeshStandardMaterial({color:0x3a2417,roughness:1}));tr.position.y=TOP/2-.2;S.add(tr);}
+S.add(new THREE.HemisphereLight(0xbfe4ff,0x1b3040,.75));const key=new THREE.DirectionalLight(0xffe2b0,1.15);key.position.set(6,14,9);S.add(key);
+// 144 lights: tree, 12x12 square (row n is the n-th L), triangle 24-143-145
+const T0=[],T1=[],T2=[],rowOf=[];
+for(let n=1;n<=N;n++)for(let j=0;j<2*n-1;j++){rowOf.push(n);const a=TAU*j/(2*n-1)+n*.7;T0.push(V(Math.cos(a)*(rowR(n)+.12),rowY(n)-(n===1?-.55:.05),Math.sin(a)*(rowR(n)+.12)));
+ const x=j<n?j:n-1,y=j<n?n-1:2*n-2-j;T1.push(V((x-5.5)*.66,7.6-(y-5.5)*.66,5.6));}
+const sc=.082,tx=-143*sc/2,ty=6.4,A=V(tx,ty,5.6),B=V(tx+143*sc,ty,5.6),D=V(tx+143*sc,ty+24*sc,5.6);
+for(let i=0;i<144;i++){let u=i/144*312;const p=u<143?A.clone().lerp(B,u/143):u<167?B.clone().lerp(D,(u-143)/24):D.clone().lerp(A,(u-167)/145);T2.push(p)}
+const lp=new Float32Array(144*3),la=new Float32Array(144),lg=new THREE.BufferGeometry();
+lg.setAttribute('position',new THREE.BufferAttribute(lp,3));lg.setAttribute('a',new THREE.BufferAttribute(la,1));
+const pts=(tex,size,cols)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{t:{value:tex},uPx,k:{value:new THREE.Color(cols)}},vertexShader:`attribute float a;uniform float uPx;varying float v;void main(){v=a;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=uPx*${size}*(.55+.6*a)/-m.z;gl_Position=projectionMatrix*m;}`,fragmentShader:'uniform sampler2D t;uniform vec3 k;varying float v;void main(){vec4 x=texture2D(t,gl_PointCoord);vec3 c=mix(k,vec3(1.,.97,.86),smoothstep(.5,1.,x.a));gl_FragColor=vec4(c*min(v,1.5),x.a*min(1.,.35+v));}'});
+const lights=new THREE.Points(lg,pts(glow,'1.75',0xffa726));lights.frustumCulled=false;S.add(lights);
+// star: six-fold, on the single light of row 1
+const starG=new THREE.Group();{const s=new THREE.Shape();for(let i=0;i<12;i++){const r=i%2?.34:.86,a=TAU*i/12+Math.PI/2;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}
+const g=new THREE.ExtrudeGeometry(s,{depth:.06,bevelEnabled:true,bevelSize:.12,bevelThickness:.16,bevelSegments:1});g.translate(0,0,-.03);starG.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xffc94a,emissive:0xd98a10,emissiveIntensity:.75,metalness:.35,roughness:.35,flatShading:true})))}
+starG.position.set(0,TOP+.75,0);S.add(starG);
+const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:0xffc24d,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));halo.position.copy(starG.position);S.add(halo);
+// ribbon: figure-eight knot (r,θ,z)=(2+cos2t,3t,sin4t), sheared to follow the cone
+const cone=y=>.4*((TOP-y)/DY+.5);
+class Knot extends THREE.Curve{getPoint(u){const t=u*TAU,r=2+Math.cos(2*t),y=5.55+2.75*Math.sin(4*t),q=cone(y)+.06+.26*(r-1);return V(q*Math.cos(3*t),y,q*Math.sin(3*t))}}
+{const g=new THREE.TubeGeometry(new Knot,700,.075,10,true);S.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xd01f42,emissive:0x5a0616,roughness:.38,metalness:.15})))}
+// ornaments: the shape sphere, coloured by the longest of three sides at 120 degrees
+{const m=new THREE.ShaderMaterial({uniforms:{uT},vertexShader:'varying vec3 o,n,e;void main(){o=normalize(position);n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*instanceMatrix*vec4(position,1.);e=normalize(-m.xyz);gl_Position=projectionMatrix*m;}',fragmentShader:`varying vec3 o,n,e;void main(){vec2 p=o.xz;float a=p.x,b=dot(p,vec2(-.5,.8660254)),c=dot(p,vec2(-.5,-.8660254));vec3 k=a>b&&a>c?vec3(.80,.10,.22):b>c?vec3(.93,.90,.82):vec3(.12,.42,.72);float s=max(a,max(b,c)),q=a+b+c-s-min(a,min(b,c));float seam=smoothstep(.0,.045,s-q);k=mix(vec3(1.,.80,.36),k,seam);float eqt=smoothstep(.0,.05,abs(o.y));k=mix(vec3(1.,.80,.36),k,eqt);vec3 l=normalize(vec3(.4,.8,.6));float d=.35+.75*max(dot(n,l),0.);float sp=pow(max(dot(reflect(-l,n),e),0.),38.);gl_FragColor=vec4(k*d+sp*.8+pow(1.-max(dot(n,e),0.),3.)*vec3(.25,.35,.4),1.);}`});
+const L=[];for(const n of[4,6,8,10,12])for(let j=0;j<n/2+1;j++)L.push([n,TAU*(j+.37)/(n/2+1)+n]);
+const im=new THREE.InstancedMesh(new THREE.SphereGeometry(.25,32,24),m,L.length),M=new THREE.Matrix4(),E=new THREE.Euler();L.forEach(([n,a],i)=>{const r=rowR(n)*.93;E.set(.5*rnd()-.2,rnd()*6,.5*rnd());M.makeRotationFromEuler(E);M.setPosition(Math.cos(a)*r,rowY(n)-.42,Math.sin(a)*r);im.setMatrixAt(i,M)});im.frustumCulled=false;S.add(im)}
+// ground: blue sea of points
+{const P=[];for(let i=0;i<15000;i++){const r=1+58*Math.sqrt(i/15000),a=i*2.399963;P.push(r*Math.cos(a),0,r*Math.sin(a))}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));const m=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT,uPx,uL},vertexShader:'uniform float uT,uPx;uniform float uL[13];varying float v;void main(){vec3 p=position;float r=length(p.xz);float w=sin(r*1.15-uT*1.6);p.y=.13*w*exp(-r*.03)*(.5+uL[12]);v=(.42+.4*w)*exp(-r*.045)*1.25;vec4 m=modelViewMatrix*vec4(p,1.);gl_PointSize=uPx*.13/-m.z+1.;gl_Position=projectionMatrix*m;}',fragmentShader:'varying float v;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(mix(vec3(.16,.48,.85),vec3(.75,.92,1.),v),v);}'}));m.frustumCulled=false;S.add(m);
+const f=new THREE.Mesh(new THREE.CircleGeometry(90,48),new THREE.ShaderMaterial({transparent:true,vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;void main(){float r=length(p);vec3 c=vec3(.03,.12,.20)+vec3(.42,.27,.10)*exp(-r*r*.03)+vec3(.02,.10,.18)*exp(-r*.06);gl_FragColor=vec4(c,1.-smoothstep(45.,88.,r));}'}));f.rotation.x=-Math.PI/2;f.position.y=-.22;S.add(f)}
+// candles: gold 4(1-cos x) under blue 4(1+cos x), total 8
+const NC=48,ch=.17,rc=7;const box=new THREE.CylinderGeometry(.12,.12,1,10);box.translate(0,.5,0);
+const cG=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:0xffc247}),NC),cB=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:0x2f8fe0}),NC);cG.frustumCulled=cB.frustumCulled=false;S.add(cG,cB);
+const fp=new Float32Array(NC*3),fa=new Float32Array(NC).fill(.8),fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(fp,3));fg.setAttribute('a',new THREE.BufferAttribute(fa,1));const fl=new THREE.Points(fg,pts(glow,'.8',0xff9d2e));fl.frustumCulled=false;S.add(fl);
+const cm=new THREE.Matrix4();
+const candles=t=>{for(let i=0;i<NC;i++){const a=TAU*i/NC,x=Math.PI*(1+Math.sin(3*a+t*.9))/1,g=4*(1-Math.cos(x)),b=8-g,X=Math.cos(a)*rc,Z=Math.sin(a)*rc;
+ cm.makeScale(1,Math.max(g*ch,.001),1);cm.setPosition(X,-.1,Z);cG.setMatrixAt(i,cm);cm.makeScale(1,Math.max(b*ch,.001),1);cm.setPosition(X,-.1+g*ch,Z);cB.setMatrixAt(i,cm);fp.set([X,-.1+8*ch+.16,Z],i*3);fa[i]=.6+.35*lev[1+i%12]*(.85+.15*Math.sin(t*9+i*5))}cG.instanceMatrix.needsUpdate=cB.instanceMatrix.needsUpdate=true;fg.attributes.position.needsUpdate=fg.attributes.a.needsUpdate=true};
+// four presents
+[[-3.5,3.6,1.5,1.15,0xc92242,0xffd36b,.3],[-1.5,4.7,1.05,.8,0xf2ecd9,0xc92242,-.25],[1.5,4.6,1.35,1.0,0x1f6fb5,0xf2ecd9,.2],[3.6,3.4,1.15,1.5,0x14694a,0xffd36b,-.35]].forEach(([x,z,w,h,c,r,a])=>{const g=new THREE.Group(),M=k=>new THREE.MeshStandardMaterial({color:k,roughness:.55}),b=(X,Y,Z,k,y)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(X,Y,Z),M(k));m.position.y=y;g.add(m)};
+ b(w,h,w,c,h/2);b(w*1.06,.2,w*1.06,c,h-.02);b(w*.17,h+.01,w*1.02,r,h/2);b(w*1.02,h+.01,w*.17,r,h/2);b(w*.18,.22,w*1.08,r,h-.02);b(w*1.08,.22,w*.18,r,h-.02);
+ for(const s of[-1,1]){const m=new THREE.Mesh(new THREE.TorusGeometry(.17,.05,8,20),M(r));m.scale.set(1.3,.9,1);m.position.set(s*.2,h+.2,0);m.rotation.z=s*.5;g.add(m)}g.position.set(x,-.15,z);g.rotation.y=a;S.add(g)});
+// snow: a random half-arm moved by the 12 elements of I2(6)
+const flakes=[];{const tex=[...Array(6)].map(()=>cv(128,(g,s)=>{g.translate(64,64);g.strokeStyle='#fff';g.lineCap='round';const seg=[[0,0,56,0]];for(let i=0;i<4;i++){const x=12+i*11+rnd()*6,l=7+rnd()*17*(1-i*.12);seg.push([x,0,x+l*.5,l*.866])}const h=20+rnd()*18;seg.push([h,0,h*.75,h*.433]);
+ for(let k=0;k<6;k++)for(const f of[1,-1]){g.save();g.rotate(k*Math.PI/3);g.scale(1,f);g.lineWidth=3.2;for(const[a,b,c,d]of seg){g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}g.restore()}}));
+const pg=new THREE.PlaneGeometry(1,1);tex.forEach(t=>{const m=new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:2,opacity:.85,color:0xdff2ff}),55);m.frustumCulled=false;S.add(m);const d=[...Array(55)].map(()=>({x:(rnd()-.5)*34,y:rnd()*22,z:(rnd()-.5)*34,s:.16+.3*rnd()*rnd(),v:.35+.4*rnd(),a:rnd()*6,w:rnd()-.5}));flakes.push([m,d])})}
+const O=new THREE.Object3D(),snow=t=>flakes.forEach(([m,d])=>{d.forEach((f,i)=>{O.position.set(f.x+.7*Math.sin(t*.4+f.a),((f.y-t*f.v)%22+22)%22,f.z);O.rotation.set(.5*Math.sin(t*.5+f.a),.7*Math.sin(t*.3+f.a*2),t*f.w);O.scale.setScalar(f.s);O.updateMatrix();m.setMatrixAt(i,O.matrix)});m.instanceMatrix.needsUpdate=true});
+// aurora: x,y in C^2 move; ceiling 2 sqrt(det g), curvature |2 Im<x,y>|
+const AU=220,mkA=(col,z)=>{const g=new THREE.BufferGeometry(),p=new Float32Array(AU*6),h=new Float32Array(AU*2),ix=[];for(let i=0;i<AU;i++){h[2*i+1]=1;if(i<AU-1)ix.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2)}g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('h',new THREE.BufferAttribute(h,1));g.setIndex(ix);
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:2,blending:THREE.AdditiveBlending,uniforms:{k:{value:new THREE.Color(col)}},vertexShader:'attribute float h;varying float v;varying float x;void main(){v=h;x=position.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 k;varying float v,x;void main(){float ray=.75+.25*sin(x*1.7)*sin(x*.63+1.);float e=smoothstep(56.,34.,abs(x));gl_FragColor=vec4(k*ray,smoothstep(0.,.35,v)*(.10+.5*pow(v,4.))*e);}'}));m.frustumCulled=false;S.add(m);return p};
+const aB=mkA(0x3c9be8),aGd=mkA(0xffc04a);let auMargin=1;
+const aurora=t=>{auMargin=1e9;for(let i=0;i<AU;i++){const u=i/(AU-1),s=u*9+t*.12;
+ const x=[Math.cos(s*.9),Math.sin(s*1.3+.4),.7*Math.sin(s*.7+1),.6*Math.cos(s*1.1)],y=[.8*Math.sin(s*.6+2),.7*Math.cos(s*1.7),.9*Math.cos(s*.8+.5),.6*Math.sin(s*1.9)];
+ const xx=x[0]**2+x[1]**2+x[2]**2+x[3]**2,yy=y[0]**2+y[1]**2+y[2]**2+y[3]**2,re=x[0]*y[0]+x[1]*y[1]+x[2]*y[2]+x[3]*y[3],im=x[0]*y[1]-x[1]*y[0]+x[2]*y[3]-x[3]*y[2];
+ const top=2*Math.sqrt(Math.max(xx*yy-re*re,0)),om=Math.abs(2*im);auMargin=Math.min(auMargin,top-om);
+ const X=(u-.5)*112,Z=-46+7*Math.sin(u*6+t*.05),Y=15+3*Math.sin(u*4+1),k=4.2;
+ aB.set([X,Y,Z,X,Y+top*k,Z],i*6);aGd.set([X,Y,Z+.3,X,Y+om*k,Z+.3],i*6)}
+ S.traverse(o=>{if(o.geometry&&o.geometry.attributes.h)o.geometry.attributes.position.needsUpdate=true})};
+
+// ---------- sound: harmonic bells, or the viewer's song ----------
+let ac,an,fd,song,srcN;const audio=()=>{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();an=ac.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.72;an.connect(ac.destination);fd=new Uint8Array(1024)}ac.resume()};
+const bell=(n,g=.16)=>{if(!ac||(song&&!song.paused))return;const t=ac.currentTime;[[1,1],[2,.35],[3.01,.14]].forEach(([m,k])=>{const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=110*n*m;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g*k/Math.sqrt(n*.5+.5),t+.006);v.gain.exponentialRampToValueAtTime(.0001,t+2.6/m);o.connect(v).connect(an);o.start(t);o.stop(t+2.7)})};
+$('song').onchange=e=>{const f=e.target.files[0];if(!f)return;audio();if(song){song.pause();URL.revokeObjectURL(song.src)}else{song=new Audio();srcN=ac.createMediaElementSource(song);srcN.connect(an);song.onended=()=>{$('stop').textContent='Play song'}}
+ song.src=URL.createObjectURL(f);song.play().then(()=>{$('stop').hidden=false;$('stop').textContent='Pause song';$('songl').textContent='Change song';say('Each row of the tree follows its own part of the song, low notes at the bottom.')}).catch(()=>say('That file would not play. Try an MP3 or WAV.'))};
+$('stop').onclick=()=>{if(song.paused){song.play();$('stop').textContent='Pause song'}else{song.pause();$('stop').textContent='Play song'}};
+const say=t=>{$('say').textContent=t};
+
+// ---------- the miracle ----------
+let act=-1,at0=0,lastRow=0;const big=(a,b)=>{const g=$('big');g.children[0].textContent=a;g.children[1].textContent=b;g.className='on'},ease=u=>u<0?0:u>1?1:u*u*(3-2*u);
+const ROW=.8,RT=N*ROW,TL={sq:RT+1.2,sqe:RT+5.6,tr:RT+7.6,end:RT+14,back:RT+16.4,fin:RT+21};
+const DBG=/[#&]t=([\d.]+)/.exec(location.hash);
+let now=0;$('play').onclick=()=>{if(act>=0){finish();return}audio();pick(-1);act=0;at0=now;lastRow=0;$('play').textContent='Stop';document.querySelector('footer').className='act';yaw=.0};
+const finish=()=>{act=-1;document.querySelector('footer').className='';$('play').textContent='Play again';$('big').className='';sides(0);say('Twelve rows, 144 lights, and a triangle whose short side is Christmas Eve.')};
+const sides=v=>{[['s24',B,D,34,0],['s143',A,B,0,26],['s145',A,D,0,-30]].forEach(([i,p,q,x,y])=>{const e=$(i);e.classList.toggle('on',!!v);if(v){const m=p.clone().add(q).multiplyScalar(.5).project(C);e.style.left=(m.x*.5+.5)*innerWidth+x+'px';e.style.top=(-m.y*.5+.5)*innerHeight+y+'px'}})};
+// ---------- camera ----------
+let yaw=.35,pit=.1,zoom=1,sel=-1,drag=null,moved=0,cy=5.6,cd=1,auto=!still;
+const FOC={tree:[5.6,1],star:[11.6,.42],ribbon:[5.5,.72],balls:[4.2,.55],candles:[1.6,.72],gifts:[1.6,.55],snow:[6,.62],aurora:[12,1.25]};
+const pick=i=>{sel=i;[...$('tabs').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));if(i<0)return;const o=OBJ[i],e=document.createElement('strong');e.textContent=o.eq;$('say').replaceChildren(e,document.createElement('br'),o.say);const b=$('tabs').children[i],nv=$('tabs');nv.scrollTo({left:b.offsetLeft-nv.offsetLeft-nv.clientWidth/2+b.offsetWidth/2,behavior:still?'auto':'smooth'})};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(act>=0)finish();const i=+b.dataset.i;if(i===sel){pick(-1);say('Tap an object to see its equation.')}else{pick(i);zoom=1}};
+const st=$('stage');st.onpointerdown=e=>{drag=[e.clientX,e.clientY];moved=0;st.setPointerCapture(e.pointerId)};
+st.onpointermove=e=>{if(!drag)return;const x=e.clientX-drag[0],y=e.clientY-drag[1];moved+=Math.abs(x)+Math.abs(y);yaw-=x*.006;pit=Math.max(-.02,Math.min(1.1,pit+y*.004));drag=[e.clientX,e.clientY]};
+st.onpointerup=e=>{drag=null;if(moved>8||act>=0)return;const m=new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),r=new THREE.Raycaster;r.setFromCamera(m,C);const o=r.ray;let id='snow';
+ const at=y=>{const t=(y-o.origin.y)/o.direction.y;return t>0?o.at(t,V()):null};if(o.distanceToPoint(starG.position)<1.2)id='star';else{let hit=0;for(let y=1.4;y<11;y+=.4)if(o.distanceToPoint(V(0,y,0))<cone(y)*.92){hit=1;break}const g=at(.6);if(hit)id='tree';else if(g&&Math.abs(Math.hypot(g.x,g.z)-rc)<1.1)id='candles';else if(g&&g.z>2.4&&Math.hypot(g.x,g.z)<6)id='gifts';else if(m.y>.45)id='aurora'}pick(OBJ.findIndex(q=>q.id===id))};
+st.onpointercancel=()=>drag=null;st.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.35,Math.min(1.7,zoom*Math.exp(e.deltaY*.001)))},{passive:false});
+$('how').onclick=()=>$('dlg').showModal();$('close').onclick=()=>$('dlg').close();
+const size=()=>{R.setSize(innerWidth,innerHeight,false);{const pad=innerWidth<560?205:innerHeight<600?110:165;C.setViewOffset(innerWidth,innerHeight-pad,0,0,innerWidth,innerHeight)}uPx.value=R.domElement.height};addEventListener('resize',size);size();
+
+// ---------- frame ----------
+const tmp=V();
+const frame=(t,dt)=>{now=t;uT.value=still?0:t;const s=act>=0?t-at0:-1;
+ let sq=0,tri=0,flash=0;
+ if(act>=0){sq=ease((s-TL.sq)/1.8)*(1-ease((s-TL.sqe)/2));tri=ease((s-TL.sqe)/2)*(1-ease((s-TL.end)/2.2));flash=Math.max(0,1-Math.abs(s-TL.back-.4)/2.2);
+  const n=Math.min(N,Math.floor(s/ROW)+1);
+  if(s<TL.sq){if(n!==lastRow&&s<RT){lastRow=n;bell(n)}const c=n*n;big(String(c),n===1?'Row 1 holds one light. Its step is exactly 1.':n===2?'Row 2 adds 3 lights. Step 3/5.':`Row ${n} adds ${2*n-1} lights. The steps from wall 2 fold to ${c-1}/${c+1}.`)}
+  else if(s<TL.sqe){big('144 = 12 × 12','The rows fold into a perfect square.');if(lastRow===12){lastRow=13;[4,5,6].forEach(k=>bell(k,.1))}}
+  else if(s<TL.end){big('24² + 143² = 145²',s<TL.tr+2?'All the steps together make 143/145, and that closes a right triangle.':'The missing side is 24. Christmas Eve.');if(lastRow===13&&s>TL.tr){lastRow=14;[4,5,6,8].forEach(k=>bell(k,.1))}}
+  else if(s<TL.fin){big('Merry Christmas','from all my equations to you');if(lastRow===14&&s>TL.back){lastRow=15;for(let k=1;k<=12;k++)setTimeout(()=>bell(k,.1),k*70)}}
+  else finish();}
+ // row levels
+ if(song&&!song.paused){an.getByteFrequencyData(fd);const hz=ac.sampleRate/2048;for(let n=1;n<=N;n++){const k=N-n,lo=50*Math.pow(160,k/12),hi=50*Math.pow(160,(k+1)/12);let m=0,c=0,x=0;for(let i=Math.max(1,Math.floor(lo/hz));i<=Math.ceil(hi/hz);i++){m+=fd[i];x=Math.max(x,fd[i]);c++}m=(m/c+x)/510;const v=.12+1.75*Math.pow(m*(1+.045*k),2.2);lev[n]+=(Math.min(v,1.7)-lev[n])*(v>lev[n]?.55:.16)}}
+ else for(let n=1;n<=N;n++){let v=.72+.2*Math.sin(t*1.3-n*.55);if(act>=0&&s<RT+.6){const q=s-(n-1)*ROW;v=q<0?.05:.75+.95*Math.exp(-q*2.2)}lev[n]+=(v+flash*.9-lev[n])*Math.min(1,dt*9)}
+ for(let i=0;i<144;i++){const n=rowOf[i];tmp.copy(T0[i]);const e=(k,p)=>ease(k*1.5-p*.5);if(sq)tmp.lerp(T1[i],e(sq,i/144));if(tri)tmp.lerp(T2[i],e(tri,i/144));lp.set([tmp.x,tmp.y,tmp.z],i*3);{const m=Math.max(sq,tri);la[i]=lev[n]*(.86+.14*Math.sin(t*3+i*2.4))*(1-m)+.66*m}}
+ uD.value=Math.max(sq,tri);
+ lg.attributes.position.needsUpdate=lg.attributes.a.needsUpdate=true;
+ starG.rotation.y=yaw+(still?.2:.55*Math.sin(t*.7));const h=3.4+1.6*lev[1]+flash*9;halo.scale.set(h,h,1);
+ candles(still?.6:t);snow(still?3:t);aurora(still?2:t);
+ if(auto&&!drag&&act<0&&sel<0)yaw+=dt*.07;if(act>=0){yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw))*(1-dt*1.5);pit+=(.06-pit)*dt*2}
+ const f=sel<0?[5.5,1]:FOC[OBJ[sel].id],k=Math.min(1,dt*2.6);cy+=((act>=0?5.7:f[0])-cy)*k;cd+=((act>=0?1:f[1])-cd)*k;
+ const asp=C.aspect,base=Math.max(22.5,20.5/Math.max(asp,.42)*(1+.3*(asp<1?tri:0))),d=base*(asp<1?Math.max(cd,sel===2?.95:0):cd)*zoom;C.position.set(Math.sin(yaw)*Math.cos(pit)*d,cy+Math.sin(pit)*d+.2,Math.cos(yaw)*Math.cos(pit)*d);
+ C.lookAt(0,cy+(sel===7?3:0)+(asp<1&&sel<0?1:0),0);C.updateMatrixWorld();sides(act>=0&&s>TL.tr&&s<TL.end);R.render(S,C)};
+let last=0;const loop=ms=>{const t=ms/1000;frame(t,Math.min(.05,t-last));last=t;if(!window.__stop)requestAnimationFrame(loop)};
+window.__xmas={frame,play:()=>{act=0;at0=now;lastRow=0},pick,margin:()=>auMargin,view:(y,p)=>{yaw=y;pit=p},Knot};
+requestAnimationFrame(loop);
+}
+</script></body></html>
